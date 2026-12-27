@@ -80,6 +80,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         REM_PAST.set(false);
         match k {
             Kind::Wifi => {
+                detail_header::on_open_wifi();
                 // Until the first reply, do not offer an adapter/network from a previous opening.
                 NETS.set(Vec::new());
                 NO_ACCESS.set(false);
@@ -89,6 +90,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 crate::quick::refresh();
             }
             Kind::Bt => {
+                detail_header::on_open_bt();
                 BT_DEVS.set(Vec::new());
                 BT_READY.set(false);
                 BT_BUSY.set(None);
@@ -111,6 +113,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 crate::days::refresh();
             }
             Kind::Start => {
+                refresh_phys_kbd();
                 pinned_load(); // the search card (rs-launcher) can add to this list from another process
                 close_pin_group(null_mut(), false);
                 cancel_pin_drag(false);
