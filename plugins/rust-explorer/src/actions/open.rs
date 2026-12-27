@@ -66,7 +66,7 @@ pub(crate) fn plan_open(is_lnk: bool, run_as_admin: bool, folder_target: Option<
 pub(crate) enum ShellVerbPlan {
     /// Request the explicit runas verb for an administrator shortcut.
     LinkRunAs,
-    /// Try explicit `"open"` first, falling back to `NULL` only when `try_default_verb` allows it.
+    /// Try explicit `"open"` first, falling back to `NULL` only when `try_fallback_after_ex` allows it.
     OpenThenDefault,
 }
 
@@ -74,9 +74,33 @@ pub(crate) fn plan_shell_verb(is_lnk: bool, run_as_admin: bool) -> ShellVerbPlan
     if is_lnk && run_as_admin { ShellVerbPlan::LinkRunAs } else { ShellVerbPlan::OpenThenDefault }
 }
 
-/// Whether to run the default verb after `ShellExecuteW` returned `r`, with the thread's last `error`.
-pub(crate) fn try_default_verb(r: isize, error: u32) -> bool {
-    r <= 32 && error != windows_sys::Win32::Foundation::ERROR_CANCELLED // declined UAC prompt: no means no
+/// Flags for probing `"open"` before falling back to the default verb on a short-lived worker thread:
+/// `SEE_MASK_NOASYNC` waits for launch completion before the thread exits, and `SEE_MASK_FLAG_NO_UI`
+/// suppresses premature error or OpenWith UI when the file type only defines a default verb.
+pub(crate) const fn open_probe_flags() -> u32 {
+    SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI
+}
+
+/// RAII guard that pairs `CoInitializeEx(COINIT_APARTMENTTHREADED)` with `CoUninitialize` on worker exit.
+pub(crate) struct ComGuard(bool);
+
+impl ComGuard {
+    pub(crate) unsafe fn init_sta() -> Self {
+        Self(unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) }.is_ok())
+    }
+}
+
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 { unsafe { windows::Win32::System::Com::CoUninitialize(); } }
+    }
+}
+
+/// Flags for the final default-verb (`lpVerb = NULL`) launch on a short-lived worker thread.
+/// Uses `SEE_MASK_INVOKEIDLIST` when no explicit parameters are passed so shell-namespace and DelegateExecute
+/// handlers resolve identically to Explorer double-clicks.
+pub(crate) const fn default_verb_flags(has_params: bool) -> u32 {
+    if has_params { SEE_MASK_NOASYNC } else { SEE_MASK_INVOKEIDLIST | SEE_MASK_NOASYNC }
 }
 
 /// Keep the shortcut intact for its arguments and working directory. Wait for
@@ -112,6 +136,31 @@ pub(crate) fn run_admin_in(hw: HWND, path: &Path, params: Option<&str>, cwd: Opt
     }
 }
 
+/// Whether to fall back after `ShellExecuteExW` returned `ok`, with the thread's last `error`.
+pub(crate) fn try_fallback_after_ex(ok: bool, error: u32) -> bool {
+    !ok && error != windows_sys::Win32::Foundation::ERROR_CANCELLED // declined UAC prompt: no means no
+}
+
+unsafe fn exec_verb(hw: HWND, verb: Option<&[u16]>, file: &[u16], params_ptr: *const u16, dir_ptr: *const u16, flags: u32) -> (bool, u32) {
+    unsafe {
+        let mut sei: SHELLEXECUTEINFOW = std::mem::zeroed();
+        sei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+        sei.fMask = flags;
+        sei.hwnd = hw;
+        sei.lpVerb = verb.map_or(ptr::null(), |v| v.as_ptr());
+        sei.lpFile = file.as_ptr();
+        sei.lpParameters = params_ptr;
+        sei.lpDirectory = dir_ptr;
+        sei.nShow = SW_SHOWNORMAL;
+        let ok = ShellExecuteExW(&mut sei) != 0;
+        let err = if ok { 0 } else { windows_sys::Win32::Foundation::GetLastError() };
+        (ok, err)
+    }
+}
+
+/// Executes `path` via the Windows Shell on the caller's thread.
+/// Uses `ShellExecuteExW` with `SEE_MASK_NOASYNC` so launches on short-lived worker threads finish
+/// before the thread exits. `.lnk` shortcuts with `SLDF_RUNAS_USER` go through `run_admin`.
 pub(crate) unsafe fn shell_execute_path(hw: HWND, path: &Path, params: Option<&str>, run_as_admin: bool) {
     // like Explorer: the program starts in the file's folder (games look for files next to it)
     let file = w(&path.to_string_lossy());
@@ -123,10 +172,11 @@ pub(crate) unsafe fn shell_execute_path(hw: HWND, path: &Path, params: Option<&s
         match plan_shell_verb(is_lnk(path), run_as_admin) {
             ShellVerbPlan::LinkRunAs => run_admin(hw, path, params),
             ShellVerbPlan::OpenThenDefault => {
-                let r = ShellExecuteW(hw, w("open").as_ptr(), file.as_ptr(), params_ptr, dir_ptr, SW_SHOWNORMAL);
-                if try_default_verb(r as isize, windows_sys::Win32::Foundation::GetLastError()) {
+                let open = w("open");
+                let (ok, err) = exec_verb(hw, Some(&open), &file, params_ptr, dir_ptr, open_probe_flags());
+                if try_fallback_after_ex(ok, err) {
                     // a type that has no "open" verb keeps the default one
-                    ShellExecuteW(hw, ptr::null(), file.as_ptr(), params_ptr, dir_ptr, SW_SHOWNORMAL);
+                    let _ = exec_verb(hw, None, &file, params_ptr, dir_ptr, default_verb_flags(params_w.is_some()));
                 }
             }
         }
@@ -172,9 +222,20 @@ mod tests {
     #[test]
     fn a_declined_uac_prompt_is_not_asked_again() {
         use windows_sys::Win32::Foundation::{ERROR_CANCELLED, ERROR_NO_ASSOCIATION};
-        assert!(!try_default_verb(5, ERROR_CANCELLED)); // SE_ERR_ACCESSDENIED: the user said no
-        assert!(try_default_verb(31, ERROR_NO_ASSOCIATION)); // SE_ERR_NOASSOC: the type has no "open"
-        assert!(!try_default_verb(42, ERROR_NO_ASSOCIATION)); // it started
+        assert!(!try_fallback_after_ex(false, ERROR_CANCELLED)); // the user said no
+        assert!(try_fallback_after_ex(false, ERROR_NO_ASSOCIATION)); // the type has no "open"
+        assert!(!try_fallback_after_ex(true, ERROR_NO_ASSOCIATION)); // it started
+    }
+
+    #[test]
+    fn worker_shell_execute_flags_wait_for_async_completion() {
+        assert_ne!(open_probe_flags() & SEE_MASK_NOASYNC, 0);
+        assert_ne!(open_probe_flags() & SEE_MASK_FLAG_NO_UI, 0);
+        assert_ne!(default_verb_flags(false) & SEE_MASK_NOASYNC, 0);
+        assert_ne!(default_verb_flags(false) & SEE_MASK_INVOKEIDLIST, 0);
+        assert_eq!(default_verb_flags(false) & SEE_MASK_FLAG_NO_UI, 0);
+        assert_ne!(default_verb_flags(true) & SEE_MASK_NOASYNC, 0);
+        assert_eq!(default_verb_flags(true) & SEE_MASK_INVOKEIDLIST, 0);
     }
 
     #[test]
