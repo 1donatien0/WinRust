@@ -150,8 +150,12 @@ mod letters;
 mod nav;
 mod rail;
 mod rename;
+#[cfg(test)]
+mod all_list_tests;
 
-use grouped::{grouped_grid_nodes, list_row_left};
+use grouped::{grouped_grid_for_entries, grouped_list_nodes, list_row_left};
+#[cfg(test)]
+use grouped::grouped_grid_nodes;
 use rail::{rail_geometry_at_scroll, RAIL_RESERVED};
 #[cfg(test)]
 use rail::rail_geometry;
