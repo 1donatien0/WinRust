@@ -35,6 +35,7 @@ pub(crate) fn preview_start_settings() {
 }
 
 pub(super) const START_PREVIEW_TIMER: usize = 0x538;
+const APPS_REFRESH_MS: u64 = 15_000;
 
 fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: bool, old: HWND) {
     let _old = ReplaceGuard(old);
@@ -114,9 +115,9 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 close_pin_group(null_mut(), false);
                 cancel_pin_drag(false);
                 let empty = lock_apps().is_empty();
-                let stale = now_ms().saturating_sub(LAST_APPS_LOAD.load(Relaxed)) >= 60_000;
-                if catalog.is_none() && (empty || stale) {
-                    // refresh at most once a minute, never blocking Start open and not while it slides in
+                let stale = start_dirs_changed() || now_ms().saturating_sub(LAST_APPS_LOAD.load(Relaxed)) >= APPS_REFRESH_MS;
+                if catalog.is_none() && (empty || stale) && !APPS_LOADING.load(Acquire) {
+                    // refresh when Start folders changed or after a short cooldown, never blocking Start open or its slide-in
                     crate::shared::spawn(move || {
                         if !empty {
                             std::thread::sleep(std::time::Duration::from_millis(400));
