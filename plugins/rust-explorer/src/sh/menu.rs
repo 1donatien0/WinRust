@@ -1,3 +1,4 @@
+use super::ole_pump::pump_ole_messages;
 use std::{ffi::c_void, path::{Path, PathBuf}};
 use windows::{core::*, Win32::{Foundation::*, System::Ole::*, UI::{Shell::*, WindowsAndMessaging::*}}};
 use super::{is_portable, bg_menu::folder_bg_context_menu, clip::selection_ui, menu_util::{CMIC_MASK_ASYNCOK, CMIC_MASK_NOASYNC, QUERY_TIMEOUT_MS, MenuMessages, SHELL_MENU_BUSY, MENU_HOST_REG, MenuMessagesGuard, strip_system_zip, hide_shell_pins, insert_extra_items, MenuChoice, command_verb, shell_verb_is_read_only, invoke_shell_verb, menu_host_proc, query_shell_menu}};
@@ -68,40 +69,6 @@ unsafe fn show_inline(hwnd: HWND, target: &MenuTarget, extra: &[(u32, &str)], pt
             return Ok(MenuChoice::Shell { mutates });
         }
         Ok(MenuChoice::Dismissed)
-    }
-}
-
-fn current_thread_ole_window() -> windows_sys::Win32::Foundation::HWND {
-    use windows_sys::Win32::{System::Threading::GetCurrentThreadId, UI::WindowsAndMessaging::*};
-    let tid = unsafe { GetCurrentThreadId() };
-    let cls = crate::w("OleMainThreadWndClass");
-    for parent in [HWND_MESSAGE, std::ptr::null_mut()] {
-        let mut cur = std::ptr::null_mut();
-        loop {
-            cur = unsafe { FindWindowExW(parent, cur, cls.as_ptr(), std::ptr::null()) };
-            if cur.is_null() {
-                break;
-            }
-            if unsafe { GetWindowThreadProcessId(cur, std::ptr::null_mut()) } == tid {
-                return cur;
-            }
-        }
-    }
-    std::ptr::null_mut()
-}
-
-unsafe fn pump_ole_messages(ole_hwnd: &mut windows_sys::Win32::Foundation::HWND) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    unsafe {
-        if ole_hwnd.is_null() || IsWindow(*ole_hwnd) == 0 {
-            *ole_hwnd = current_thread_ole_window();
-        }
-        if !ole_hwnd.is_null() {
-            let mut msg: MSG = std::mem::zeroed();
-            while PeekMessageW(&mut msg, *ole_hwnd, 0, 0, PM_REMOVE) != 0 {
-                DispatchMessageW(&msg);
-            }
-        }
     }
 }
 

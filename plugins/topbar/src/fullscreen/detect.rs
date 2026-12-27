@@ -168,11 +168,8 @@ pub(super) unsafe fn fg_covers(bar: HWND) -> Option<RECT> {
     let exe = if fs { exe_of(fg).to_lowercase() } else { String::new() };
     let file = exe.rsplit('\\').next().unwrap_or("");
     let capture = file.starts_with("sniplite")
-        || [
-            "snippingtool.exe", "screenclippinghost.exe", "snipaste.exe", "pixpin.exe", "fscapture.exe",
-            "greenshot.exe", "sharex.exe", "screentogif.exe", "flameshot.exe", "winshuncapture.exe",
-            "picpick.exe",
-        ].contains(&file);
+        || ["snippingtool.exe", "screenclippinghost.exe", "snipaste.exe", "pixpin.exe", "fscapture.exe", "greenshot.exe",
+            "sharex.exe", "screentogif.exe", "flameshot.exe", "winshuncapture.exe", "picpick.exe"].contains(&file);
     let exs = GetWindowLongW(fg, GWL_EXSTYLE) as u32;
     // QQ's screenshot overlay and its layers: topmost, no taskbar button, styles change while selecting (#2566)
     let qq_shot = file == "qq.exe"
