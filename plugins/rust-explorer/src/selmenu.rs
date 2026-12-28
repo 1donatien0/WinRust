@@ -2,10 +2,10 @@
 
 use super::*;
 
-/// Menu ids.
-pub(super) const ALL: usize = 67;
-pub(super) const NONE: usize = 68;
-pub(super) const INVERT: usize = 69;
+/// Folder-only commands in the shared background menu. Desktop options occupy 67 through 70.
+pub(super) const ALL: usize = 71;
+pub(super) const NONE: usize = ALL + 1;
+pub(super) const INVERT: usize = NONE + 1;
 
 /// Adds the submenu to menu `m`. What would change nothing is grey.
 pub(super) unsafe fn append(m: HMENU) {
@@ -44,6 +44,11 @@ pub(super) fn pick(id: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selection_commands_fill_the_dispatch_range() {
+        assert_eq!((ALL..=INVERT).collect::<Vec<_>>(), [ALL, NONE, INVERT]);
+    }
 
     #[test]
     fn all_none_and_the_other_files() {
