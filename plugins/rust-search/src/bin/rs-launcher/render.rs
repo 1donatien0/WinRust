@@ -34,6 +34,7 @@ pub(crate) unsafe fn paint(h: HWND) {
         purge: purge_view(s),
         run: s.run,
         recent: s.recent,
+        folder: s.results.get(s.sel).is_some_and(|r| has_folder(r)),
     });
     let mut ps: PAINTSTRUCT = zeroed();
     let dc = BeginPaint(h, &mut ps);
@@ -230,6 +231,7 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
                 winrust_common::shortcuts::get(winrust_common::shortcuts::Action::SearchMenu),
                 &more,
             );
+            let hint = if v.folder { hint } else { without_folder_hint(hint) };
             if v.recent {
                 format!("{}   \u{00B7}   {hint}", winrust_common::t!("Недавние", "Recent", ar: "الأخيرة", ja: "最近", pt: "Recentes", zh: "最近打开", es: "Recientes", de: "Zuletzt geöffnet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近開啟", ko: "최근 항목", uk: "Нещодавні", pl: "Ostatnie"))
             } else {
@@ -271,6 +273,7 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
 }
 
 /// Footer hint in Search mode: the configurable up/down and context-menu keys, plus the result count.
+/// Every language keeps the five parts in this order, five spaces apart (see [`without_folder_hint`]).
 pub(crate) fn search_hint(up: winrust_common::shortcuts::Shortcut, down: winrust_common::shortcuts::Shortcut, menu: winrust_common::shortcuts::Shortcut, more: &str) -> String {
     winrust_common::tf!(
         "{}/{} выбор     \u{21B5} открыть     Ctrl+\u{21B5} папка     {} меню     Esc закрыть{}",
@@ -293,10 +296,38 @@ pub(crate) fn search_hint(up: winrust_common::shortcuts::Shortcut, down: winrust
     )
 }
 
+/// Whether Ctrl+Enter shows `row` in its folder: Apps folder entries and instant rows have none.
+fn has_folder(row: &str) -> bool {
+    winrust_common::apps::id_of(row).is_none() && quick::split(row).is_none()
+}
+
+/// [`search_hint`] without its third part, the Ctrl+↵ folder key.
+fn without_folder_hint(hint: String) -> String {
+    const GAP: &str = "     ";
+    let mut parts: Vec<&str> = hint.split(GAP).collect();
+    if parts.len() != 5 || !parts[2].contains("+\u{21B5}") { return hint; }
+    parts.remove(2);
+    parts.join(GAP)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use winrust_common::shortcuts::{Action, MOD_ALT, NONE, Shortcut, defaults};
+
+    #[test]
+    fn footer_hint_drops_the_folder_key_for_rows_without_one() {
+        assert!(has_folder(r"C:\Docs\a.txt"));
+        assert!(!has_folder(r"shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"));
+        assert!(!has_folder(&quick::row("t", "s", "g", "copy:4")));
+        let t = defaults();
+        let hint = search_hint(t[Action::SearchUp as usize], t[Action::SearchDown as usize], t[Action::SearchMenu as usize], "   •   12");
+        let short = without_folder_hint(hint.clone());
+        assert!(hint.contains("+\u{21B5}") && !short.contains("+\u{21B5}"), "{short}");
+        assert!(short.contains("Shift+Enter") && short.ends_with("12"), "{short}");
+        let de = "a/b auswählen     ↵ öffnen     Strg+↵ Ordner     F12 Menü     Esc schließen";
+        assert_eq!(without_folder_hint(de.into()), "a/b auswählen     ↵ öffnen     F12 Menü     Esc schließen");
+    }
 
     #[test]
     fn footer_hint_shows_configured_nav_shortcuts() {
