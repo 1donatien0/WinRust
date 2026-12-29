@@ -42,7 +42,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/rem_rows.rs` | which reminders of the picked day are in view, and the wheel over them. |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
-| `fly/menus.rs` | context menus and the output device list. |
+| `fly/menus.rs` | context menus and the output device list. `menus/eject/` lists and removes removable disks. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
 | `fly/mixer/` | speaker flyout with per-app volume, mute and playback routing, plus Output and Input tabs for choosing defaults, enabling or disabling endpoints, renaming them and opening Windows properties (`mod.rs`, `audio.rs`, `context.rs`, `devices.rs`, `labels.rs`, `layout.rs`, `meta.rs`, `rename.rs`, `writer.rs`). |
