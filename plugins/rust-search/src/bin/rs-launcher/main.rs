@@ -74,6 +74,7 @@ use windows_sys::Win32::{
 
 use winrust_common::content;
 use winrust_common::style::{pal, style, ui_face};
+mod admin;
 mod format;
 mod hotkeys;
 mod ime;
@@ -89,6 +90,7 @@ mod render;
 mod render_purge;
 mod state;
 mod wndproc;
+use admin::*;
 use format::*;
 use hotkeys::*;
 use ime::*;

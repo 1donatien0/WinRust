@@ -282,6 +282,7 @@ pub(crate) unsafe fn apply_results(h: HWND, res: Vec<String>) {
         }
         s.th = target_height(s);
     });
+    probe_results(h);
     start_anim(h);
 }
 
