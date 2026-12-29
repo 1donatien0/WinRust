@@ -123,7 +123,8 @@ pub(crate) unsafe fn open_admin(h: HWND, p: &str) {
     if quick::split(p).is_none() {
         recent::remember(p);
     }
-    ShellExecuteW(null_mut(), wide("runas").as_ptr(), wide(p).as_ptr(), null(), null(), SW_SHOWNORMAL);
+    let p = p.to_string();
+    std::thread::spawn(move || launch_admin(&p));
 }
 
 /// Acts on an Enter whose rows are on screen.

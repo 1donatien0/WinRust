@@ -98,6 +98,22 @@ pub(crate) fn launch_row(mut p: String) -> bool {
     }
 }
 
+/// Starts a file as administrator. For a worker thread with COM, which the shell asks for before it resolves a shortcut (#4344).
+pub(crate) fn launch_admin(p: &str) -> bool {
+    use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+    unsafe {
+        let _com = ComStaGuard::enter();
+        let (verb, file) = (wide("runas"), wide(p));
+        let mut ei: SHELLEXECUTEINFOW = zeroed();
+        ei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+        ei.fMask = SEE_MASK_NOASYNC; // this thread ends right after
+        ei.lpVerb = verb.as_ptr();
+        ei.lpFile = file.as_ptr();
+        ei.nShow = SW_SHOWNORMAL;
+        ShellExecuteExW(&mut ei) != 0
+    }
+}
+
 /// Run mode: starts the selected row (the typed text unless another row was picked), from the user's folder
 /// like the Windows Run box. Only what started goes into the history.
 pub(crate) unsafe fn run_selected(h: HWND, line: &str, admin: bool) {
