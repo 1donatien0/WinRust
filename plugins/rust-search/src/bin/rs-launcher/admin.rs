@@ -85,8 +85,19 @@ fn offer_admin(m: &mut MenuSt) -> bool {
     true
 }
 
-/// A probe answered: an open menu of an entry that can be elevated gets its item.
+thread_local! {
+    /// An elevation asked for before the entry's answer was known.
+    static WAITING: RefCell<Option<(String, Instant)>> = const { RefCell::new(None) };
+}
+
+/// A probe answered: an open menu of an entry that can be elevated gets its item, and a waiting elevation goes on.
 pub(crate) unsafe fn admin_probed(h: HWND) {
+    let waiting = WAITING.with_borrow(|w| w.clone());
+    if let Some((row, at)) = waiting && let Some(can) = apps::id_of(&row).and_then(known_admin) {
+        WAITING.set(None);
+        let still = st(|s| s.ta > 0.0 && !s.run && !s.stale && s.menu.is_none() && s.rename.is_none() && s.purge.is_none() && s.results.get(s.sel) == Some(&row));
+        if can && still && at.elapsed() < std::time::Duration::from_secs(3) { return open_admin(h, &row); }
+    }
     let grown = st(|s| {
         if s.run { return false; }
         let Some(m) = s.menu.as_mut() else { return false };
@@ -115,6 +126,67 @@ pub(crate) unsafe fn open_admin(h: HWND, p: &str) {
     ShellExecuteW(null_mut(), wide("runas").as_ptr(), wide(p).as_ptr(), null(), null(), SW_SHOWNORMAL);
 }
 
+/// Acts on an Enter whose rows are on screen.
+pub(crate) unsafe fn enter_selected(h: HWND, how: Enter) {
+    WAITING.set(None);
+    match how {
+        Enter::Open => open(h, false),
+        Enter::Reveal => open(h, true),
+        Enter::Admin => {
+            let Some((row, run)) = st(|s| s.results.get(s.sel).filter(|_| s.rename.is_none()).map(|r| (r.clone(), s.run))) else { return };
+            if run { run_selected(h, &row, true) } else { elevate(h, &row) }
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Target<'a> {
+    App(&'a str),
+    File(&'a str),
+    Tool(&'static str),
+}
+
+/// What of a search row the elevation keys may start. Of the instant rows only the Windows tools: never a mod's command.
+fn target(row: &str) -> Option<Target<'_>> {
+    if let Some(id) = apps::id_of(row) { return Some(Target::App(id)); }
+    if let Some((.., act)) = quick::split(row) {
+        let cmd = act.strip_prefix("run:")?;
+        return run::KNOWN.iter().map(|k| k.0).find(|&k| k == cmd).filter(|k| run::menu_len(k) > 1).map(Target::Tool);
+    }
+    run::can_admin(row).then_some(Target::File(row))
+}
+
+/// Elevates a search row when it can be; otherwise the card stays open.
+unsafe fn elevate(h: HWND, row: &str) {
+    match target(row) {
+        Some(Target::App(id)) => match known_admin(id) {
+            Some(true) => open_admin(h, row),
+            Some(false) => {}
+            None => {
+                WAITING.set(Some((row.to_string(), Instant::now())));
+                probe_first(h, id);
+            }
+        },
+        Some(Target::File(p)) => open_admin(h, p),
+        Some(Target::Tool(cmd)) => {
+            let (file, args) = command_parts(cmd);
+            if !run::can_admin(&file) { return; }
+            AllowSetForegroundWindow(u32::MAX);
+            hide(h);
+            start_cmd(file, args, true, None);
+        }
+        None => {}
+    }
+}
+
+/// The elevation keys while a menu is open: its elevation item, when it has one.
+pub(crate) unsafe fn menu_admin(h: HWND) {
+    let Some((row, run)) = st(|s| s.menu.as_ref().map(|m| (m.path.clone(), s.run))) else { return };
+    if run { return run_menu(h, 1); }
+    close_menu(h);
+    elevate(h, &row);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,6 +204,17 @@ mod tests {
         assert!(offer_admin(&mut m));
         assert_eq!((m.len, m.items[m.hot]), (4, 4));
         assert!(!offer_admin(&mut m), "once");
+    }
+
+    #[test]
+    fn elevation_keys_take_apps_programs_and_windows_tools() {
+        let id = "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App";
+        assert_eq!(target(&format!("{}{id}", apps::ROW_PREFIX)), Some(Target::App(id)));
+        for p in [r"C:\Tools\x.exe", r"C:\Start Menu\Programs\x.lnk"] { assert_eq!(target(p), Some(Target::File(p))); }
+        assert_eq!(target(r"C:\Docs\a.txt"), None);
+        let instant = |act: &str| quick::row("t", "s", "g", act);
+        assert_eq!(target(&instant("run:cmd")), Some(Target::Tool("cmd")));
+        for act in ["run:ms-settings:", "run:my-mod.exe", "copy:4", "kill:12", "store"] { assert_eq!(target(&instant(act)), None, "{act}"); }
     }
 
     #[test]
