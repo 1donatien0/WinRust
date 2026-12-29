@@ -440,6 +440,7 @@
 "rust_search.shortcut_is_already_in_use" = "El atajo {} ya lo usa otro programa"
 "rust_search.the_mod_did_not_load" = "El mod {} no se cargó:\n{e}"
 "rust_search.windows_cannot_find_make_sure" = "Windows no encuentra «{}». Asegúrate de que escribiste bien el nombre y vuelve a intentarlo."
+"rust_search.cannot_run_as_administrator" = "No se puede ejecutar «{}» como administrador:\n{}"
 "rust_search.type_the_text_to_find" = "Escribe el texto que buscar en los archivos"
 "rust_search.reading_files" = "Leyendo archivos…"
 "rust_search.nothing_found" = "No se encontró nada"
