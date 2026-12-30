@@ -23,7 +23,6 @@ impl Desks {
     pub(crate) fn count(&self) -> usize { self.away.len() }
     pub(crate) fn cur(&self) -> usize { self.cur }
     pub(crate) fn prev(&self) -> Option<usize> { self.prev }
-    #[cfg(test)]
     pub(crate) fn away(&self, i: usize) -> &[Win] { self.away.get(i).map_or(&[], Vec::as_slice) }
     pub(crate) fn all_away(&self) -> impl Iterator<Item = Win> + '_ { self.away.iter().flatten().copied() }
     pub(crate) fn holds(&self, h: isize) -> bool { self.all_away().any(|w| w.h == h) }

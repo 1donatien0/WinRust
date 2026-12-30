@@ -55,6 +55,12 @@ pub(crate) fn ours() -> bool {
 
 pub(crate) fn state() -> (usize, usize) { DESKS.with_borrow(|d| (d.cur(), d.count())) }
 
+/// The windows waiting on desktop `i`, front to back.
+pub(crate) unsafe fn waiting(i: usize) -> Vec<HWND> {
+    let wins = DESKS.with_borrow(|d| d.away(i).to_vec());
+    wins.into_iter().filter(|w| pid_of(w.h as HWND) == w.pid).map(|w| w.h as HWND).collect()
+}
+
 /// `w` waits on another desktop of ours.
 pub(crate) fn away(w: HWND) -> bool { IN_USE.load(Relaxed) && DESKS.with_borrow(|d| d.holds(w as isize)) }
 
@@ -140,7 +146,10 @@ pub(crate) unsafe fn close(i: usize) -> bool {
 unsafe fn changed() {
     let bar = BAR.load(Relaxed) as HWND;
     let sw = SWWND.get();
-    if !sw.is_null() && IsWindowVisible(sw) != 0 { return refresh_windows(); }
+    if !sw.is_null() && IsWindowVisible(sw) != 0 {
+        refresh_windows();
+        return crate::switcher::task_view::reload(sw);
+    }
     focus_front();
     refresh_windows();
     if !bar.is_null() {
