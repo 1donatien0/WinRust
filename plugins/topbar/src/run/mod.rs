@@ -11,6 +11,7 @@ mod hook_shortcuts;
 mod remote;
 pub(crate) mod start_key;
 mod synth;
+pub(crate) use synth::fg_blocks_synth as uipi_blocked;
 #[cfg(test)]
 mod run_tests;
 
