@@ -5,7 +5,7 @@ use crate::probe::{
     tasks, write_hosts,
 };
 mod log;
-use log::Log;
+pub(crate) use log::Log;
 use std::{env, fs, io};
 use winrust_common::{
     t, tf,
@@ -14,6 +14,7 @@ use winrust_common::{
 
 pub(crate) fn plan(g: Group) {
     println!("{}", t!("Пробный запуск: ничего не изменяется. Добавьте --apply (нужны права администратора), чтобы применить, или --undo, чтобы откатить.\n", "Dry run: nothing is changed. Add --apply (admin) to do it, --undo to revert.\n", ar: "تشغيل تجريبي: لا يتغير شيء. أضف --apply (مسؤول) للتنفيذ، و--undo للتراجع.\n", ja: "ドライ ラン: 何も変更されません。--apply (管理者) で適用、--undo で元に戻します。\n", pt: "Simulação: nada é alterado. Adicione --apply (admin) para aplicar ou --undo para reverter.\n", zh: "试运行：不会更改任何内容。加上 --apply（管理员）即可应用，--undo 则回滚。\n", es: "Simulación: no se cambia nada. Agrega --apply (administrador) para hacerlo, --undo para revertirlo.\n", de: "Testlauf: Es wird nichts geändert. Mit --apply (Administrator) ausführen, mit --undo zurücksetzen.\n", fr: "Simulation : aucune modification. Ajoutez --apply (administrateur) pour appliquer, --undo pour annuler.\n", tr: "Deneme: hiçbir şey değişmez. Uygulamak için --apply (yönetici), geri almak için --undo ekle.\n", tw: "模擬執行：不會變更任何項目。請加上 --apply（系統管理員）以套用，或加上 --undo 以還原。\n", uk: "Пробний запуск: нічого не змінюється. Додайте --apply (адміністратор), щоб застосувати, або --undo, щоб скасувати.\n", pl: "Próba na sucho: nic nie zostanie zmienione. Dodaj --apply (administrator), aby wykonać, lub --undo, aby cofnąć.\n"));
+    if g == Group::Hdd { crate::hdd::plan_hdd(); return; }
     let (svcs, regs): (Vec<(&str, &str)>, Vec<(&str, &str, u32, &str)>) = match g {
         Group::Base => (services(), regs()),
         Group::Updaters => (upd_services(), vec![]),
@@ -69,7 +70,7 @@ pub(crate) fn plan(g: Group) {
 }
 
 /// The left-margin marker of an apply line: six columns in every language, so the text after it starts in the same column.
-fn done(ok: bool) -> &'static str {
+pub(crate) fn done(ok: bool) -> &'static str {
     if ok {
         t!("готово", "done  ", ar: "تم  ", ja: "完了  ", pt: "pronto", zh: "完成  ", es: "listo", de: "fertig  ", fr: "terminé  ", tr: "tamamlandı  ", tw: "完成  ", uk: "готово  ", pl: "gotowe  ")
     } else {
@@ -253,6 +254,7 @@ pub(crate) fn apply(g: Group) -> Result<(), String> {
         Group::Dns => apply_dns(&mut log)?,
         Group::Background => apply_regs(&bg_regs(), &mut log)?,
         Group::Vbs => apply_regs(&vbs_regs(), &mut log)?,
+        Group::Hdd => crate::hdd::apply_hdd(&mut log)?,
     }))();
     // nothing was changed (all skipped, or an error before the first change): no undo file, so the group does not show as applied
     let cleanup = log.finish(&path);
