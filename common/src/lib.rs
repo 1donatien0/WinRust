@@ -52,6 +52,7 @@ pub mod motion;
 pub mod msg;
 pub mod night_light;
 pub mod place;
+pub mod photo_order;
 pub mod window_memory;
 pub mod policy;
 pub mod portal;
