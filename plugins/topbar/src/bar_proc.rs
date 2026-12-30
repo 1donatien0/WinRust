@@ -120,6 +120,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             toggle_task_grid();
             dim::wake(hwnd);
         }
+        desks::DESK_CMD => desks::command(wp),
         BAR_TOGGLE => toggle_bar_reveal(hwnd),
         SHOW_DESKTOP_SHORTCUT => {
             fly::close_now();
@@ -249,6 +250,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         0x0218 if on_power_broadcast(hwnd, wp) => return 1, // WM_POWERBROADCAST
         WM_DESTROY => {
             taskbar::begin_shutdown();
+            desks::release();
             snapview::stop();
             tiler::close(); always_on_top::cleanup(); dim::shutdown(hwnd); outside_click::shutdown(); // the tiled windows go back where they were
             liquid::stop(); shelf::release(); mac::release_unused();
