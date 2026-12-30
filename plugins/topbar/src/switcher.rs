@@ -236,7 +236,7 @@ pub(super) unsafe fn alt_done(cancel: bool) {
     SW_HOVER.set(None);
     SW_ON_X.set(false);
     SW_CLOSE_PRESS.set(None);
-    load::stop();
+    load::stop(sw);
     task_view::end();
     SW_CARDS.with_borrow_mut(|(r, ids)| {
         thumbs::unregister(sw, ids);
@@ -262,6 +262,7 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
         WM_ERASEBKGND => return 1,
         thumbs::CARD_ICON_READY => thumbs::take_exe_icons(),
         load::SW_LOAD => load::card(hwnd, wp, lp),
+        WM_TIMER if wp == load::SW_RETRY_TIMER => load::retry(hwnd),
         WM_MOUSEACTIVATE => return MA_NOACTIVATE as isize,
         // a window of ours takes the foreground from inside its own loop: the fallback of fg::force for a grid Windows
         // refused to put in front, as the bar and the flyouts do. A hidden grid that took it stranded the focus on the
