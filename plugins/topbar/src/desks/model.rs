@@ -64,6 +64,14 @@ impl Desks {
         Some(Vec::new())
     }
 
+    /// Puts `w`, taken from the current desktop, in front on desktop `to`.
+    pub(crate) fn put(&mut self, to: usize, w: Win) -> bool {
+        if to == self.cur || to >= self.count() { return false; }
+        self.forget(w.h);
+        self.away[to].insert(0, w);
+        true
+    }
+
     /// Drops `h` from the desktops it waits on.
     pub(crate) fn forget(&mut self, h: isize) -> bool {
         let mut found = false;
@@ -126,6 +134,16 @@ mod tests {
         assert_eq!((d.cur(), d.prev()), (1, Some(0)));
         assert_eq!(d.close(0), Some(vec![w(1), w(2)])); // the first goes into the next, the current one
         assert_eq!(d.cur(), 0);
+    }
+
+    #[test]
+    fn a_moved_window_waits_in_front_on_its_new_desktop() {
+        let mut d = Desks::default();
+        d.add();
+        d.switch(1, vec![w(1)]);
+        assert!(d.put(0, w(2)));
+        assert!(!d.put(1, w(3)) && !d.put(2, w(3)));
+        assert_eq!(d.switch(0, vec![]), Some(vec![w(2), w(1)]));
     }
 
     #[test]

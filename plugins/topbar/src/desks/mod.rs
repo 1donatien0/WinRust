@@ -13,14 +13,14 @@ use model::{Desks, Win};
 pub(crate) const DESK_CMD: u32 = WM_APP + 95;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Cmd { Left, Right, New, Close, Prev, Go(usize) }
+pub(crate) enum Cmd { Left, Right, New, Close, Prev, SendLeft, SendRight, Go(usize) }
 
 impl Cmd {
     pub(crate) fn code(self) -> usize {
-        match self { Cmd::Left => 0, Cmd::Right => 1, Cmd::New => 2, Cmd::Close => 3, Cmd::Prev => 4, Cmd::Go(i) => 5 + i.min(MAX) }
+        match self { Cmd::Left => 0, Cmd::Right => 1, Cmd::New => 2, Cmd::Close => 3, Cmd::Prev => 4, Cmd::SendLeft => 5, Cmd::SendRight => 6, Cmd::Go(i) => 7 + i.min(MAX) }
     }
     fn of(code: usize) -> Self {
-        match code { 0 => Cmd::Left, 1 => Cmd::Right, 2 => Cmd::New, 3 => Cmd::Close, 4 => Cmd::Prev, n => Cmd::Go(n - 5) }
+        match code { 0 => Cmd::Left, 1 => Cmd::Right, 2 => Cmd::New, 3 => Cmd::Close, 4 => Cmd::Prev, 5 => Cmd::SendLeft, 6 => Cmd::SendRight, n => Cmd::Go(n - 7) }
     }
 }
 
@@ -143,6 +143,17 @@ pub(crate) unsafe fn close(i: usize) -> bool {
     true
 }
 
+/// Sends `w` of the current desktop to desktop `to`.
+pub(crate) unsafe fn send(w: HWND, to: usize) -> bool {
+    let (cur, count) = state();
+    if to == cur || to >= count || !here().contains(&w) { return false; }
+    let Some(win) = hide(w) else { return false };
+    COMING.with_borrow_mut(|(c, _)| c.retain(|&x| x != w));
+    DESKS.with_borrow_mut(|d| d.put(to, win));
+    refresh_windows();
+    true
+}
+
 unsafe fn changed() {
     let bar = BAR.load(Relaxed) as HWND;
     let sw = SWWND.get();
@@ -167,6 +178,8 @@ pub(crate) unsafe fn command(code: usize) {
         Cmd::New => if let Some(i) = add() { go(i); },
         Cmd::Close => { close(state().0); }
         Cmd::Prev => if let Some(p) = DESKS.with_borrow(Desks::prev) { go(p); },
+        Cmd::SendLeft => crate::switcher::task_view::send_selected(-1),
+        Cmd::SendRight => crate::switcher::task_view::send_selected(1),
         Cmd::Go(i) => { go(i); }
     }
 }
@@ -212,7 +225,7 @@ mod tests {
 
     #[test]
     fn commands_survive_the_post() {
-        for c in [Cmd::Left, Cmd::Right, Cmd::New, Cmd::Close, Cmd::Prev, Cmd::Go(0), Cmd::Go(2)] {
+        for c in [Cmd::Left, Cmd::Right, Cmd::New, Cmd::Close, Cmd::Prev, Cmd::SendLeft, Cmd::SendRight, Cmd::Go(0), Cmd::Go(2)] {
             assert_eq!(Cmd::of(c.code()), c);
         }
     }

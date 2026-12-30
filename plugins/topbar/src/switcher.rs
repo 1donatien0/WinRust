@@ -280,7 +280,7 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
             SW_PT.set(None);
             let mut tme = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: hwnd, dwHoverTime: 0 };
             TrackMouseEvent(&mut tme);
-            task_view::moved(hwnd, x, y);
+            if task_view::moved(hwnd, x, y) { return 0; }
             let hit = at();
             let old_hover = SW_HOVER.replace(hit);
             // Hover picking only arms a card here: the selection changes after its dwell (switcher_hover.rs).
@@ -301,7 +301,7 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
             if let Some(old) = SW_HOVER.take() { invalidate_sw_cards(hwnd, &[Some(old)]); }
         }
         WM_LBUTTONDOWN => {
-            task_view::pressed(x, y);
+            task_view::pressed(hwnd, x, y);
             let hit = at().filter(|&k| close_at(k) && close_shown(k));
             SW_CLOSE_PRESS.set(hit.and_then(|k| SW.with_borrow(|(v, _)| v.get(k).copied())));
         }
@@ -322,6 +322,7 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
                 alt_done(false);
             }
         }
+        WM_CAPTURECHANGED => task_view::lost_capture(hwnd),
         WM_MBUTTONUP => { if let Some(k) = at() { alt_close(k); } }
         WM_MOUSEWHEEL => navigation::step(hwnd, (wp >> 16) as i16 > 0, true),
         WM_TIMER if wp == SW_CLIP_TIMER => { ClipCursor(null()); }
