@@ -108,6 +108,9 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
             paint(hw);
             0
         }
+        WM_LBUTTONDOWN if ocr_input::active() => ocr_input::on_lbutton_down(hw, lp),
+        WM_MOUSEMOVE if ocr_input::active() => ocr_input::on_mouse_move(hw, wp, lp),
+        WM_LBUTTONUP if ocr_input::active() => ocr_input::on_lbutton_up(hw),
         WM_LBUTTONDOWN => on_lbutton_down(hw, lp),
         WM_MOUSEMOVE => on_mouse_move(hw, wp, lp),
         WM_LBUTTONUP => on_lbutton_up(hw),
@@ -146,6 +149,7 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
             text_tool::on_char(hw, wp);
             0
         }
+        WM_KEYDOWN if ocr_input::active() => ocr_input::on_keydown(hw, wp),
         WM_KEYDOWN => {
             let ctrl = GetKeyState(VK_CONTROL as i32) < 0;
             let shift = GetKeyState(VK_SHIFT as i32) < 0;
