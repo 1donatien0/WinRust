@@ -186,7 +186,7 @@ pub(crate) unsafe fn paint(frame: &preview_material::Frame) {
             let canvas = RECT { left: t.left + sc(8), top: t.top + sc(8), right: t.right - sc(8), bottom: label.top };
             if i >= count {
                 thumbs::glyph(mem, "\u{E710}", canvas, area, pal().text, 20);
-                thumbs::text_clipped(mem, t!("Новый рабочий стол", "New desktop", ar: "سطح مكتب جديد", ja: "新しいデスクトップ", pt: "Nova área de trabalho", zh: "新建桌面", cs: "Nová plocha", es: "Nuevo escritorio", de: "Neuer Desktop", fr: "Nouveau bureau", tr: "Yeni masaüstü", tw: "新增桌面", ko: "새 데스크톱", uk: "Новий робочий стіл", pl: "Nowy pulpit"), label, area, pal().text, DT_CENTER);
+                thumbs::text_clipped(mem, tr!("topbar.new_desktop"), label, area, pal().text, DT_CENTER);
                 continue;
             }
             fill(mem, canvas, mix(pal().bg, pal().line, 0.35), sc(4));
@@ -206,7 +206,7 @@ pub(crate) unsafe fn paint(frame: &preview_material::Frame) {
             }
         }
         if let Some(e) = v.empty {
-            thumbs::text_clipped(mem, t!("На этом рабочем столе нет окон", "No windows on this desktop", ar: "لا توجد نوافذ على سطح المكتب هذا", ja: "このデスクトップにウィンドウはありません", pt: "Nenhuma janela nesta área de trabalho", zh: "此桌面上没有窗口", cs: "Na této ploše nejsou žádná okna", es: "No hay ventanas en este escritorio", de: "Keine Fenster auf diesem Desktop", fr: "Aucune fenêtre sur ce bureau", tr: "Bu masaüstünde pencere yok", tw: "此桌面上沒有視窗", ko: "이 데스크톱에 창이 없습니다", uk: "На цьому робочому столі немає вікон", pl: "Na tym pulpicie nie ma okien"), e, area, pal().dim, DT_CENTER);
+            thumbs::text_clipped(mem, tr!("topbar.no_windows_on_this_desktop"), e, area, pal().dim, DT_CENTER);
         }
     });
 }

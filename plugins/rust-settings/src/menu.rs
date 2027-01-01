@@ -6,6 +6,7 @@
 mod detail;
 mod installed;
 mod known;
+pub(crate) mod custom_ui;
 mod ui;
 
 use crate::sys;
@@ -59,16 +60,14 @@ fn display_name(key: &str, clsid: &str, module_path: &str, label: Option<&str>, 
         sys::string(HKEY_CLASSES_ROOT, &format!(r"CLSID\{}", id), "").filter(|s| !s.is_empty()).unwrap_or_else(|| key.to_string())
     } else { key.to_string() };
     // a third-party module's own description reads better than "HRShell" / "AABdzCtx"; Windows' modules keep the key name
-    if !module_path.is_empty() && !detail::is_system_path(module_path) {
-        if let Some(name) = label { return name.to_string(); }
-    }
+    if !module_path.is_empty() && !detail::is_system_path(module_path)
+        && let Some(name) = label { return name.to_string(); }
     if !base.is_empty() && !base.starts_with('{') { return base; }
     if !program.is_empty() { return program.to_string(); }
-    if !module_path.is_empty() {
-        if let Some(stem) = std::path::Path::new(module_path).file_stem().and_then(|s| s.to_str()).filter(|s| !s.is_empty()) {
+    if !module_path.is_empty()
+        && let Some(stem) = std::path::Path::new(module_path).file_stem().and_then(|s| s.to_str()).filter(|s| !s.is_empty()) {
             return stem.to_string();
         }
-    }
     if base.is_empty() { clsid.to_string() } else { base }
 }
 
@@ -102,6 +101,7 @@ pub struct Entry {
     pub subtitle: String,
     pub clsid: String,
     pub on: bool,
+    pub cloud: bool,
     pub details: Vec<Detail>,
 }
 
@@ -134,6 +134,7 @@ pub fn entries() -> Vec<Entry> {
             details: detail::details(&facts),
             clsid: clsid.clone(),
             on: !blocked(HKEY_CURRENT_USER, &clsid),
+            cloud: known::is_cloud_storage(&clsid, &facts.name, &facts.program, &facts.path, &facts.package),
         }
     }).collect();
     out.sort_by_key(|e| e.name.to_lowercase());
