@@ -1,7 +1,49 @@
 //! Supply the active Explorer folder order without a temporary file or a long command line.
 use super::*;
 use std::{io::Write, process::{Command, Stdio}};
+use windows_sys::Win32::Foundation::{S_FALSE, S_OK};
+use windows_sys::Win32::UI::Shell::{ASSOCF_NONE, ASSOCF_NOTRUNCATE, ASSOCSTR_EXECUTABLE, AssocQueryStringW};
 use winrust_common::photo_order::{FLAG, encode};
+
+fn query_exe(dot_ext: &[u16], verb: *const u16) -> Option<String> {
+    let mut len = 0u32;
+    let hr = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, dot_ext.as_ptr(), verb, ptr::null_mut(), &mut len) };
+    if (hr != S_OK && hr != S_FALSE) || !(1..=4096).contains(&len) { return None; }
+    let mut buf = vec![0u16; len as usize];
+    let hr = unsafe { AssocQueryStringW(ASSOCF_NOTRUNCATE, ASSOCSTR_EXECUTABLE, dot_ext.as_ptr(), verb, buf.as_mut_ptr(), &mut len) };
+    if hr != S_OK { return None; }
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let s = String::from_utf16_lossy(&buf[..end]);
+    (!s.is_empty()).then_some(s)
+}
+
+fn resolved_exe(ext: &str) -> Option<String> {
+    let dot_ext = w(&format!(".{ext}"));
+    let open = w("open");
+    query_exe(&dot_ext, open.as_ptr()).or_else(|| query_exe(&dot_ext, ptr::null()))
+}
+
+fn norm_exe(s: &str) -> String {
+    let s = s.trim().trim_matches('"').replace('/', "\\").to_lowercase();
+    if let Some(rest) = s.strip_prefix(r"\\?\unc\") {
+        format!(r"\\{rest}")
+    } else {
+        s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
+    }
+}
+
+fn same_exe(resolved: Option<&str>, exe: &Path) -> bool {
+    let Some(resolved) = resolved else { return false };
+    let a = norm_exe(resolved);
+    let b = norm_exe(&exe.to_string_lossy());
+    !a.is_empty() && a == b
+}
+
+/// True only when Windows' effective default executable for `path`'s extension is `exe` (#5516).
+pub(super) fn is_default_viewer(path: &Path, exe: &Path) -> bool {
+    let Some(ext) = path.extension().and_then(|e| e.to_str()).filter(|e| !e.is_empty()) else { return false };
+    same_exe(resolved_exe(ext).as_deref(), exe)
+}
 
 fn names<'a>(rows: &'a [Row], hidden: &'a [Vec<Row>]) -> impl Iterator<Item = &'a str> {
     rows.iter().flat_map(move |r| {
@@ -52,5 +94,21 @@ mod tests {
             row("notes.txt", false, false, 2)];
         let hidden = vec![vec![], vec![row("\u{4e2d}.png", false, false, 1)], vec![]];
         assert_eq!(names(&rows, &hidden).collect::<Vec<_>>(), ["10.jpg", "\u{4e2d}.png", "1.jpg"]);
+    }
+
+    #[test]
+    fn default_viewer_matches_only_when_resolved_exe_matches_photoview_path() {
+        let pv = Path::new(r"C:\Program Files\photoview\photoview.exe");
+        assert!(same_exe(Some(r"C:\Program Files\photoview\photoview.exe"), pv));
+        assert!(same_exe(Some(r#" "c:/program files/photoview/PHOTOVIEW.EXE" "#), pv));
+        assert!(same_exe(Some(r"\\?\C:\Program Files\photoview\photoview.exe"), pv));
+        assert!(same_exe(Some(r"\\?\UNC\server\share\photoview.exe"), Path::new(r"\\server\share\photoview.exe")));
+        assert!(same_exe(Some(r"C:\Users\JÖRG\photoview.exe"), Path::new(r"C:\Users\Jörg\photoview.exe")));
+        assert!(!same_exe(Some(r"C:\Program Files\qimgv\qimgv.exe"), pv));
+        assert!(!same_exe(Some(r"D:\Other\photoview.exe"), pv));
+        assert!(!same_exe(Some(""), pv));
+        assert!(!same_exe(None, pv));
+        assert!(!is_default_viewer(Path::new(r"C:\pics\noext"), pv));
+        assert!(!is_default_viewer(Path::new(r"C:\pics\trailing."), pv));
     }
 }
