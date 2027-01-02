@@ -150,7 +150,12 @@ pub(crate) unsafe fn task_icon(dc: HDC, icon: HICON, x: i32, y: i32, size: i32, 
     if size <= 0 {
         return;
     }
-    if !icon.is_null() {
+    // Only the highlight follows the blink phase. QQ's artwork belongs to the whole request.
+    let message = crate::message_icon::for_button(wins);
+    let attention = attention && message.is_null();
+    if !message.is_null() {
+        DrawIconEx(dc, x, y, message, size, size, 0, null_mut(), DI_NORMAL);
+    } else if !icon.is_null() {
         icon_contrast::draw(dc, x, y, icon, size); // faint glyphs get a backing (#533)
     }
     let badge = overlay_for(wins);
