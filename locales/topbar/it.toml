@@ -584,6 +584,7 @@
 "topbar.app_icons" = "Icone delle app"
 "topbar.icon_contrast_correction" = "Correzione del contrasto delle icone"
 "topbar.only_single_colour_icons_are_adjusted" = "Vengono regolate solo le icone monocromatiche"
+"topbar.windows_10_app_buttons" = "Pulsanti delle app in stile Windows 10"
 "topbar.app_attention" = "Richiesta di attenzione delle app"
 "topbar.steady" = "Fisso"
 "topbar.blink" = "Lampeggiante"

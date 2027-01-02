@@ -584,6 +584,7 @@
 "topbar.app_icons" = "Значки программ"
 "topbar.icon_contrast_correction" = "Коррекция контраста значков"
 "topbar.only_single_colour_icons_are_adjusted" = "Меняются только одноцветные значки"
+"topbar.windows_10_app_buttons" = "Кнопки приложений Windows 10"
 "topbar.app_attention" = "Уведомления приложений"
 "topbar.steady" = "Постоянная подсветка"
 "topbar.blink" = "Мигание"

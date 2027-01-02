@@ -534,6 +534,7 @@
 "topbar.app_icons" = "アプリのアイコン"
 "topbar.icon_contrast_correction" = "アイコンのコントラスト補正"
 "topbar.only_single_colour_icons_are_adjusted" = "単色のアイコンのみ調整します"
+"topbar.windows_10_app_buttons" = "Windows 10 風アプリボタン"
 "topbar.app_attention" = "アプリの通知表示"
 "topbar.steady" = "点灯"
 "topbar.blink" = "点滅"

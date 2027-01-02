@@ -582,6 +582,7 @@
 "topbar.app_icons" = "应用图标"
 "topbar.icon_contrast_correction" = "图标对比度校正"
 "topbar.only_single_colour_icons_are_adjusted" = "仅调整单色图标"
+"topbar.windows_10_app_buttons" = "Windows 10 风格应用按钮"
 "topbar.app_attention" = "消息提醒"
 "topbar.steady" = "持续亮起"
 "topbar.blink" = "闪烁提醒"

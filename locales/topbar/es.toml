@@ -580,6 +580,7 @@
 "topbar.app_icons" = "Iconos de las apps"
 "topbar.icon_contrast_correction" = "Corrección de contraste de iconos"
 "topbar.only_single_colour_icons_are_adjusted" = "Solo se ajustan los iconos de un solo color"
+"topbar.windows_10_app_buttons" = "Botones de aplicaciones de Windows 10"
 "topbar.app_attention" = "Avisos de aplicaciones"
 "topbar.steady" = "Fijo"
 "topbar.blink" = "Parpadeo"

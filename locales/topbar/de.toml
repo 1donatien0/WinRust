@@ -584,6 +584,7 @@
 "topbar.app_icons" = "App-Symbole"
 "topbar.icon_contrast_correction" = "Kontrastkorrektur für Symbole"
 "topbar.only_single_colour_icons_are_adjusted" = "Nur einfarbige Symbole werden angepasst"
+"topbar.windows_10_app_buttons" = "App-Schaltflächen im Stil von Windows 10"
 "topbar.app_attention" = "Hinweise der Apps"
 "topbar.steady" = "Dauerhaft"
 "topbar.blink" = "Blinkend"

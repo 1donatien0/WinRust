@@ -570,6 +570,7 @@
 "topbar.app_icons" = "Icônes des applications"
 "topbar.icon_contrast_correction" = "Correction du contraste des icônes"
 "topbar.only_single_colour_icons_are_adjusted" = "Seules les icônes d’une seule couleur sont ajustées"
+"topbar.windows_10_app_buttons" = "Boutons d’applications Windows 10"
 "topbar.app_attention" = "Alertes des applications"
 "topbar.steady" = "Fixe"
 "topbar.blink" = "Clignotant"

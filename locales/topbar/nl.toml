@@ -584,6 +584,7 @@
 "topbar.app_icons" = "App-pictogrammen"
 "topbar.icon_contrast_correction" = "Contrastcorrectie voor pictogrammen"
 "topbar.only_single_colour_icons_are_adjusted" = "Alleen eenkleurige pictogrammen worden aangepast"
+"topbar.windows_10_app_buttons" = "Appknoppen in Windows 10-stijl"
 "topbar.app_attention" = "App vraagt aandacht"
 "topbar.steady" = "Constant"
 "topbar.blink" = "Knipperen"
