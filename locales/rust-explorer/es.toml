@@ -536,3 +536,4 @@
 "rust_explorer.rotate_unsupported" = "Esta imagen no se puede girar en su sitio."
 "rust_explorer.rotate_too_large" = "La imagen es demasiado grande para girarla."
 "rust_explorer.rotate_multi_frame" = "Las imágenes de varias páginas o animadas no se pueden girar."
+"rust_explorer.mail_client_failed" = "No se pudo enviar mediante el cliente de correo (error MAPI {})."
