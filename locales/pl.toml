@@ -454,6 +454,7 @@
 "rust_search.shortcut_is_already_in_use" = "Skrót {} jest już używany przez inny program"
 "rust_search.the_mod_did_not_load" = "Nie udało się wczytać moda {}:\n{e}"
 "rust_search.windows_cannot_find_make_sure" = "System Windows nie może odnaleźć „{}”. Upewnij się, że nazwa została wpisana poprawnie, i spróbuj ponownie."
+"rust_search.cannot_run_as_administrator" = "Nie można uruchomić „{}” jako administrator:\n{}"
 "rust_search.type_the_text_to_find" = "Wpisz tekst do znalezienia w plikach"
 "rust_search.reading_files" = "Odczytywanie plików…"
 "rust_search.nothing_found" = "Nic nie znaleziono"

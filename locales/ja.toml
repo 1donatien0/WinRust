@@ -349,6 +349,7 @@
 "rust_search.shortcut_is_already_in_use" = "ショートカット {} は他のプログラムで使用中です"
 "rust_search.the_mod_did_not_load" = "MOD {} を読み込めませんでした:\n{e}"
 "rust_search.windows_cannot_find_make_sure" = "Windows が '{}' を見つけられません。名前が正しいか確認して、もう一度お試しください。"
+"rust_search.cannot_run_as_administrator" = "'{}' を管理者として実行できません:\n{}"
 "rust_search.type_the_text_to_find" = "ファイル内で探すテキストを入力"
 "rust_search.reading_files" = "ファイルを読み取り中…"
 "rust_search.nothing_found" = "見つかりません"

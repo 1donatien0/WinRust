@@ -470,6 +470,7 @@
 "rust_search.shortcut_is_already_in_use" = "快速鍵 {} 已被其他程式使用"
 "rust_search.the_mod_did_not_load" = "模組 {} 載入失敗：\n{e}"
 "rust_search.windows_cannot_find_make_sure" = "Windows 找不到「{}」。請確定您輸入的名稱正確，然後再試一次。"
+"rust_search.cannot_run_as_administrator" = "無法以系統管理員身分執行「{}」：\n{}"
 "rust_search.type_the_text_to_find" = "輸入要在檔案中尋找的文字"
 "rust_search.reading_files" = "正在讀取檔案…"
 "rust_search.nothing_found" = "找不到任何內容"

@@ -137,6 +137,7 @@
 "rust_search.the_search_service_does_not" = "검색 서비스가 응답하지 않습니다"
 "rust_search.open" = "열기"
 "rust_search.run_as_administrator" = "관리자 권한으로 실행"
+"rust_search.cannot_run_as_administrator" = "'{}'을(를) 관리자 권한으로 실행할 수 없습니다:\n{}"
 "rust_search.show_in_folder" = "폴더에서 보기"
 "rust_search.copy_as_path" = "경로로 복사"
 "rust_search.add_to_start" = "시작 메뉴에 추가"
